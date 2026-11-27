@@ -146,7 +146,7 @@
       MinIO__Bucket: docanai
       
       Ollama__BaseUrl: http://ollama:11434
-      Ollama__TimeoutSeconds: 120
+      Ollama__TimeoutSeconds: 300
       Ollama__MaxRetries: 3
       Ollama__RetryDelaySeconds: 2
       Ollama__MaxDocumentCharacters: 120000
