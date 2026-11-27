@@ -12,21 +12,27 @@ public sealed class OllamaClient(
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
     };
 
     private readonly OllamaSettings _settings = options.Value;
-
+    
     public async Task<string> GenerateAsync(string model, string prompt, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
         ArgumentException.ThrowIfNullOrWhiteSpace(prompt);
 
+        var ollamaOptions = new OllamaQueryOptions
+        {
+            NumCtx = _settings.NumCtx
+        };
+        
         var payload = new OllamaGenerateRequest
         {
             Model = model,
             Prompt = prompt,
-            Stream = false
+            Stream = false,
+            Options = ollamaOptions
         };
 
         var attempt = 0;

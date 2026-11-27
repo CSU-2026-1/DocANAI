@@ -150,6 +150,7 @@
       Ollama__MaxRetries: 3
       Ollama__RetryDelaySeconds: 2
       Ollama__MaxDocumentCharacters: 120000
+      Ollama__NumCtx: 8192
       
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       DOTNET_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
