@@ -1,4 +1,4 @@
-namespace DocANAI.Worker.Infrastructure.Llm.Ollama;
+namespace DocANAI.Worker.Infrastructure.Llm.Ollama.Models;
 
 internal sealed class OllamaGenerateRequest
 {
@@ -8,7 +8,7 @@ internal sealed class OllamaGenerateRequest
     
     public bool Stream { get; init; }
 
-    public OllamaQueryOptions Options { get; init; } = null!;
+    public OllamaGenerateQueryOptions Options { get; init; } = null!;
 }
 
 internal sealed class OllamaGenerateResponse
@@ -16,7 +16,7 @@ internal sealed class OllamaGenerateResponse
     public string? Response { get; init; }
 }
 
-internal sealed class OllamaQueryOptions
+internal sealed class OllamaGenerateQueryOptions
 {
     public int NumCtx { get; init; }
 }

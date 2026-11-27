@@ -15,4 +15,6 @@ public sealed class OllamaSettings
     public int MaxDocumentCharacters { get; set; } = 120_000;
 
     public int NumCtx { get; set; } = 8192;
+
+    public string EmbeddingModel { get; set; } = string.Empty;
 }
