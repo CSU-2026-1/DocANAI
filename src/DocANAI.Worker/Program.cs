@@ -22,7 +22,7 @@ builder.ConfigureServices((context, services) =>
     {
         var settings = sp.GetRequiredService<IOptions<OllamaSettings>>().Value;
         client.BaseAddress = new Uri(settings.BaseUrl.TrimEnd('/') + "/");
-        client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+        client.Timeout = Timeout.InfiniteTimeSpan;
     });
     services.AddSingleton<IObjectStorageService, MinioObjectStorageService>();
     services.AddSingleton<IDocumentTextExtractor, DocumentTextExtractor>();

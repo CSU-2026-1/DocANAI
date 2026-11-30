@@ -6,7 +6,11 @@ public sealed class OllamaSettings
 
     public string BaseUrl { get; set; } = "http://localhost:11434";
 
-    public int TimeoutSeconds { get; set; } = 300;
+    public int GenerateTimeoutSeconds { get; set; } = 300;
+    
+    public int GetAvailableModelsTimeoutSeconds { get; set; } = 10;
+    
+    public int PullTimeoutSeconds { get; set; } = 1800;
 
     public int MaxRetries { get; set; } = 3;
 

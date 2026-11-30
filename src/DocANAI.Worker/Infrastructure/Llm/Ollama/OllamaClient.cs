@@ -22,12 +22,15 @@ public sealed class OllamaClient(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
         
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(_settings.PullTimeoutSeconds));
+        
         var payload = new OllamaPullModelRequest
         {
             Model = model
         };
         
-        var result = await PostAsync<OllamaPullModelRequest, OllamaPullModelResponse>("api/pull", payload, ct)
+        var result = await PostAsync<OllamaPullModelRequest, OllamaPullModelResponse>("api/pull", payload, cts.Token)
             .ConfigureAwait(false);
         
         if (result?.Status != "success")
@@ -36,9 +39,12 @@ public sealed class OllamaClient(
     
     public async Task<List<string>> GetAvailableModelsAsync(CancellationToken ct = default)
     {
-        using var response = await httpClient.GetAsync("api/tags", ct).ConfigureAwait(false);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(_settings.GetAvailableModelsTimeoutSeconds));
         
-        var result = await ReadResponseAsync<OllamaGetAvailableModelsResponse>(response, ct).ConfigureAwait(false);
+        using var response = await httpClient.GetAsync("api/tags", cts.Token).ConfigureAwait(false);
+        
+        var result = await ReadResponseAsync<OllamaGetAvailableModelsResponse>(response, cts.Token).ConfigureAwait(false);
 
         return result?.Models.Select(m => m.Name).ToList() ?? [];
     }
@@ -66,11 +72,13 @@ public sealed class OllamaClient(
 
         while (attempt < _settings.MaxRetries)
         {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(_settings.GenerateTimeoutSeconds));
             attempt++;
 
             try
             {
-                var result = await PostAsync<OllamaGenerateRequest, OllamaGenerateResponse>("api/generate", payload, ct)
+                var result = await PostAsync<OllamaGenerateRequest, OllamaGenerateResponse>("api/generate", payload, cts.Token)
                     .ConfigureAwait(false);
 
                 if (string.IsNullOrWhiteSpace(result?.Response))
