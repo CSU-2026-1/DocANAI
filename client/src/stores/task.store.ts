@@ -44,7 +44,7 @@ export const useTaskStore = defineStore('task', () => {
     error.value = null
 
     try {
-      selectedModelId.value = '99c6eae3-f2f4-400d-a02a-7fc5c76844f3'
+      selectedModelId.value = '63e52989-344f-4800-9985-cba678713920'
     } catch (err: any) {
       error.value = 'Ошибка загрузки модели AI'
       throw err
