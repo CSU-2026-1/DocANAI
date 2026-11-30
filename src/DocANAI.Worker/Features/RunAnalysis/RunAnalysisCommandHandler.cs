@@ -5,6 +5,7 @@ using DocANAI.Persistence.Repositories.ProcessingTasks;
 using DocANAI.Persistence.Repositories.Questions;
 using DocANAI.Persistence.ValueObjects;
 using DocANAI.Worker.Infrastructure.Llm;
+using DocANAI.Worker.Infrastructure.Llm.Extensions;
 using MediatR;
 
 namespace DocANAI.Worker.Features.RunAnalysis;
@@ -25,7 +26,7 @@ public class RunAnalysisCommandHandler(
 
         var maybeModel = await aiModelsRepository.GetByIdAsync(task.ModelId, ct);
         if (maybeModel.HasNoValue) throw new InvalidOperationException("Model not found");
-        var modelName = ResolveOllamaModelName(maybeModel.Value);
+        var modelName = maybeModel.Value.ToOllamaName();
 
         var questions = await questionsRepository.GetByTaskIdAsync(request.TaskId, ct);
         if (questions.Count == 0) throw new InvalidOperationException("No questions found");
@@ -50,9 +51,4 @@ public class RunAnalysisCommandHandler(
 
         await answersRepository.AddRangeAsync(answers, ct);
     }
-
-    private static string ResolveOllamaModelName(AIModel model) =>
-        string.IsNullOrWhiteSpace(model.Version) || model.Version.Equals("latest", StringComparison.OrdinalIgnoreCase)
-            ? model.Name
-            : $"{model.Name}:{model.Version}";
 }

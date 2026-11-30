@@ -29,7 +29,7 @@ builder.ConfigureServices((context, services) =>
     services.AddSingleton<IExcelReportBuilder, ExcelReportBuilder>();
     services.AddSingleton<IDocumentChunker, DocumentChunker>();
     services.AddScoped<IAnswerGenerator, AnswerGenerator>();
-    
+    services.AddHostedService<OllamaModelLoader>();
     services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
     
     services.AddRabbitMqMassTransit(context.Configuration);
