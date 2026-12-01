@@ -9,7 +9,7 @@ namespace DocANAI.Worker.Infrastructure.Llm.Ollama;
 public sealed class OllamaClient(
     HttpClient httpClient,
     IOptions<OllamaSettings> options,
-    ILogger<OllamaClient> logger) : IOllamaClient
+    ILogger<OllamaClient> logger) : IOllamaClient, IEmbeddingClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -140,4 +140,38 @@ public sealed class OllamaClient(
             or >= HttpStatusCode.InternalServerError)
         || ex is TaskCanceledException
         || ex is IOException;
+
+    public async Task<IReadOnlyList<float[]>> EmbedAsync(IReadOnlyList<string> texts, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+
+        if (texts.Count == 0) return [];
+        if (string.IsNullOrWhiteSpace(_settings.EmbeddingModel))
+            throw new InvalidOperationException("Embedding model is not configured");
+
+        var result = new List<float[]>(texts.Count);
+        
+        foreach (var batch in texts.Chunk(_settings.EmbeddingBatchSize))
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(_settings.EmbeddingTimeoutSeconds));
+
+            var payload = new OllamaEmbedRequest()
+            {
+                Model = _settings.EmbeddingModel,
+                Input = batch.ToList(),
+                Truncate = false
+            };
+            
+            var response = await PostAsync<OllamaEmbedRequest, OllamaEmbedResponse>("api/embed", payload, cts.Token)
+                .ConfigureAwait(false);
+            
+            if (response is null || response.Embeddings.Count != batch.Length)
+                throw new InvalidOperationException($"Embeddings count mismatch. Ollama returned {response?.Embeddings.Count ?? 0} embeddings for {batch.Length} texts");
+            
+            result.AddRange(response.Embeddings);
+        }
+        
+        return result;
+    }
 }
