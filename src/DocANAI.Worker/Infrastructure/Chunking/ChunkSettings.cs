@@ -11,4 +11,8 @@ public sealed class ChunkSettings
     public int OverlapTokens { get; set; } = 40;
 
     public int MaxTailTokens { get; set; } = 30;
+    
+    public string PassagePrefix { get; set; } = "passage: ";
+    
+    public string QueryPrefix { get; set; } = "query: ";
 }
