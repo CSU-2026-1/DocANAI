@@ -50,7 +50,5 @@ public class BuildExcelReportCommandHandler(
 
             await reportsRepository.AddAsync(report, ct);
         }
-        
-        
     }
 }

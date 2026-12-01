@@ -1,4 +1,6 @@
 ﻿using DocANAI.Persistence.Abstractions;
+using DocANAI.Persistence.Entities.Priorities;
+using DocANAI.Persistence.Entities.Users;
 using DocANAI.Persistence.ValueObjects;
 using JetBrains.Annotations;
 
@@ -6,18 +8,18 @@ namespace DocANAI.Persistence.Entities.ProcessingTasks;
 
 public sealed class ProcessingTask : AuditableEntity<IdOf<ProcessingTask>>
 {
-    public IdOf<Users.User> UserId { get; private set; }
+    public IdOf<User> UserId { get; private set; }
     public IdOf<AIModel> ModelId { get; private set; }
-    public IdOf<Priorities.Priority> PriorityId { get; private set; }
+    public IdOf<Priority> PriorityId { get; private set; }
     public TaskStatus Status { get; private set; }
     public DateTime? StartTime { get; private set; }
     public DateTime? EndTime { get; private set; }
 
     private ProcessingTask(
         IdOf<ProcessingTask> id,
-        IdOf<Users.User> userId,
+        IdOf<User> userId,
         IdOf<AIModel> modelId,
-        IdOf<Priorities.Priority> priorityId)
+        IdOf<Priority> priorityId)
     {
         Id = id;
         UserId = userId;
@@ -28,9 +30,9 @@ public sealed class ProcessingTask : AuditableEntity<IdOf<ProcessingTask>>
 
     public static ProcessingTask Create(
         IdOf<ProcessingTask> id,
-        IdOf<Users.User> userId,
+        IdOf<User> userId,
         IdOf<AIModel> modelId,
-        IdOf<Priorities.Priority> priorityId)
+        IdOf<Priority> priorityId)
         => new(id, userId, modelId, priorityId);
 
     public void Start()
