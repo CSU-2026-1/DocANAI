@@ -3,9 +3,11 @@ using DocANAI.Persistence.Entities.ProcessingTasks;
 using DocANAI.Persistence.Repositories.ProcessingTasks;
 using DocANAI.Persistence.ValueObjects;
 using DocANAI.Worker.Features.BuildReport;
+using DocANAI.Worker.Features.IndexDocuments.GenerateEmbeddings;
+using DocANAI.Worker.Features.IndexDocuments.SaveChunks;
+using DocANAI.Worker.Features.IndexDocuments.SplitDocuments;
 using DocANAI.Worker.Features.ParseDocuments;
 using DocANAI.Worker.Features.RunAnalysis;
-using DocANAI.Worker.Features.SplitDocuments;
 using MediatR;
 using TaskStatusEnum = DocANAI.Persistence.Entities.ProcessingTasks.TaskStatus;
 
@@ -34,7 +36,13 @@ internal sealed class ProcessTaskCommandHandler(
             var documents = await mediator.Send(new ExtractTextFromDocumentsQuery(taskId), ct);
 
             logger.LogInformation("Task {TaskId}: Splitting documents into chunks...", (Guid)taskId);
-            await mediator.Send(new SplitDocumentsIntoChunksCommand(taskId, documents), ct);
+            var chunks = await mediator.Send(new SplitDocumentsIntoChunksQuery(documents), ct);
+            
+            logger.LogInformation("Task {TaskId}: Generating embeddings...", (Guid)taskId);
+            var embeddings = await mediator.Send(new GenerateChunkEmbeddingsQuery(chunks), ct);
+            
+            logger.LogInformation("Task {TaskId}: Saving chunks...", (Guid)taskId);
+            await mediator.Send(new SaveDocumentChunksCommand(taskId, chunks, embeddings), ct);
             
             var documentText = BuildAnalysisText(documents);
             
