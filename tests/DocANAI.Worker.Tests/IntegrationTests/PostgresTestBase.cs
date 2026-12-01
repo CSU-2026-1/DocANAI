@@ -13,7 +13,7 @@ namespace DocANAI.Worker.Tests.IntegrationTests;
 public abstract class PostgresTestBase
 {
     protected static readonly IdOf<AIModel> SeededModelId =
-        IdOf<AIModel>.From(Guid.Parse("99c6eae3-f2f4-400d-a02a-7fc5c76844f3"));
+        IdOf<AIModel>.From(Guid.Parse("63e52989-344f-4800-9985-cba678713920"));
 
     protected static readonly IdOf<Priority> SeededPriorityId =
         IdOf<Priority>.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));

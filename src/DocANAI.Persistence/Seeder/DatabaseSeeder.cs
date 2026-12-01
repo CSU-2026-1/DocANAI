@@ -59,7 +59,7 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
     
     private static readonly (Guid Id, string Name, string Version)[] SeedModels =
     [
-        (Guid.Parse("99c6eae3-f2f4-400d-a02a-7fc5c76844f3"), "llama3.1", "latest")
+        (Guid.Parse("63e52989-344f-4800-9985-cba678713920"), "gemma3", "4b")
     ];
 
     private async Task<bool> SeedAIModelsAsync(CancellationToken ct)

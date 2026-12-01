@@ -40,6 +40,12 @@
       - "11434:11434"
     volumes:
       - ollama_data:/root/.ollama
+    healthcheck:
+      test: [ "CMD", "ollama", "list" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   # Silo (Minio) S3 Storage
   minio:
@@ -146,10 +152,13 @@
       MinIO__Bucket: docanai
       
       Ollama__BaseUrl: http://ollama:11434
-      Ollama__TimeoutSeconds: 120
+      Ollama__PullTimeoutSeconds: 1800
+      Ollama__GenerateTimeoutSeconds: 300
+      Ollama__GetAvailableModelsTimeoutSeconds: 10
       Ollama__MaxRetries: 3
       Ollama__RetryDelaySeconds: 2
       Ollama__MaxDocumentCharacters: 120000
+      Ollama__NumCtx: 8192
       
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       DOTNET_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
@@ -163,7 +172,9 @@
       redis:
         condition: service_healthy
       ollama:
-        condition: service_started
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
   
   # Client
   client:

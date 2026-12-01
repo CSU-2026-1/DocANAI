@@ -22,14 +22,14 @@ builder.ConfigureServices((context, services) =>
     {
         var settings = sp.GetRequiredService<IOptions<OllamaSettings>>().Value;
         client.BaseAddress = new Uri(settings.BaseUrl.TrimEnd('/') + "/");
-        client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+        client.Timeout = Timeout.InfiniteTimeSpan;
     });
     services.AddSingleton<IObjectStorageService, MinioObjectStorageService>();
     services.AddSingleton<IDocumentTextExtractor, DocumentTextExtractor>();
     services.AddSingleton<IExcelReportBuilder, ExcelReportBuilder>();
     services.AddSingleton<IDocumentChunker, DocumentChunker>();
     services.AddScoped<IAnswerGenerator, AnswerGenerator>();
-    
+    services.AddHostedService<OllamaModelLoader>();
     services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
     
     services.AddRabbitMqMassTransit(context.Configuration);

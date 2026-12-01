@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using DocANAI.Worker.Infrastructure.Llm.Ollama.Models;
 using Microsoft.Extensions.Options;
 
 namespace DocANAI.Worker.Infrastructure.Llm.Ollama;
@@ -12,21 +13,58 @@ public sealed class OllamaClient(
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
     };
 
     private readonly OllamaSettings _settings = options.Value;
 
+    public async Task PullModelAsync(string model, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(model);
+        
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(_settings.PullTimeoutSeconds));
+        
+        var payload = new OllamaPullModelRequest
+        {
+            Model = model
+        };
+        
+        var result = await PostAsync<OllamaPullModelRequest, OllamaPullModelResponse>("api/pull", payload, cts.Token)
+            .ConfigureAwait(false);
+        
+        if (result?.Status != "success")
+            throw new InvalidOperationException($"Ollama failed to pull model '{model}', status: '{result?.Status}'");
+    }
+    
+    public async Task<List<string>> GetAvailableModelsAsync(CancellationToken ct = default)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(_settings.GetAvailableModelsTimeoutSeconds));
+        
+        using var response = await httpClient.GetAsync("api/tags", cts.Token).ConfigureAwait(false);
+        
+        var result = await ReadResponseAsync<OllamaGetAvailableModelsResponse>(response, cts.Token).ConfigureAwait(false);
+
+        return result?.Models.Select(m => m.Name).ToList() ?? [];
+    }
+    
     public async Task<string> GenerateAsync(string model, string prompt, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
         ArgumentException.ThrowIfNullOrWhiteSpace(prompt);
-
+        
+        var ollamaOptions = new OllamaGenerateQueryOptions
+        {
+            NumCtx = _settings.NumCtx
+        };
+        
         var payload = new OllamaGenerateRequest
         {
             Model = model,
             Prompt = prompt,
-            Stream = false
+            Stream = false,
+            Options = ollamaOptions
         };
 
         var attempt = 0;
@@ -34,28 +72,13 @@ public sealed class OllamaClient(
 
         while (attempt < _settings.MaxRetries)
         {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(_settings.GenerateTimeoutSeconds));
             attempt++;
 
             try
             {
-                using var content = new StringContent(
-                    JsonSerializer.Serialize(payload, JsonOptions),
-                    Encoding.UTF8,
-                    "application/json");
-
-                using var response = await httpClient.PostAsync("api/generate", content, ct).ConfigureAwait(false);
-
-                if (!response.IsSuccessStatusCode)
-                {
-                    var errorBody = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-                    throw new HttpRequestException(
-                        $"Ollama returned {(int)response.StatusCode}: {errorBody}",
-                        null,
-                        response.StatusCode);
-                }
-
-                await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-                var result = await JsonSerializer.DeserializeAsync<OllamaGenerateResponse>(stream, JsonOptions, ct)
+                var result = await PostAsync<OllamaGenerateRequest, OllamaGenerateResponse>("api/generate", payload, cts.Token)
                     .ConfigureAwait(false);
 
                 if (string.IsNullOrWhiteSpace(result?.Response))
@@ -81,7 +104,34 @@ public sealed class OllamaClient(
             $"Ollama request failed after {_settings.MaxRetries} attempts",
             lastException);
     }
+    
+    private async Task<TResponse?> PostAsync<TRequest, TResponse>(string path, TRequest payload, CancellationToken ct)
+    {
+        using var content = new StringContent(
+            JsonSerializer.Serialize(payload, JsonOptions),
+            Encoding.UTF8,
+            "application/json");
 
+        using var response = await httpClient.PostAsync(path, content, ct).ConfigureAwait(false);
+
+        return await ReadResponseAsync<TResponse>(response, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<TResponse?> ReadResponseAsync<TResponse>(HttpResponseMessage response, CancellationToken ct)
+    {
+        if (!response.IsSuccessStatusCode)
+        {
+            var errorBody = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            throw new HttpRequestException(
+                $"Ollama returned {(int)response.StatusCode}: {errorBody}",
+                null,
+                response.StatusCode);
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        return await JsonSerializer.DeserializeAsync<TResponse>(stream, JsonOptions, ct).ConfigureAwait(false);
+    }
+    
     private static bool IsTransient(Exception ex) =>
         ex is HttpRequestException httpEx && (
             httpEx.StatusCode is null
