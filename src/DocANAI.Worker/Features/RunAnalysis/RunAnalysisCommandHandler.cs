@@ -1,6 +1,7 @@
 ﻿using DocANAI.Persistence.Entities;
 using DocANAI.Persistence.Repositories.AIModels;
 using DocANAI.Persistence.Repositories.Answers;
+using DocANAI.Persistence.Repositories.DocumentChunks;
 using DocANAI.Persistence.Repositories.ProcessingTasks;
 using DocANAI.Persistence.Repositories.Questions;
 using DocANAI.Persistence.ValueObjects;
@@ -16,10 +17,12 @@ public class RunAnalysisCommandHandler(
     IProcessingTasksRepository processingTasksRepository,
     IQuestionsRepository questionsRepository,
     IAIModelsRepository aiModelsRepository,
+    IDocumentChunksRepository documentChunksRepository,
     IAnswersRepository answersRepository,
     IAnswerGenerator answerGenerator,
     IEmbeddingClient embeddingClient,
-    IOptions<ChunkSettings> chunkSettings
+    IOptions<ChunkSettings> chunkSettings,
+    IOptions<SearchSettings> searchSettings
     )
     : IRequestHandler<RunAnalysisCommand>
 {
@@ -42,13 +45,28 @@ public class RunAnalysisCommandHandler(
         var texts = orderedQuestions.Select(q => chunkSettings.Value.QueryPrefix + q.Text).ToList();
         var questionVectors = await embeddingClient.EmbedAsync(texts, ct);
         
-        foreach (var question in orderedQuestions)
+        var minSimilarity = searchSettings.Value.MinSimilarity;
+        
+        for (var i = 0; i < orderedQuestions.Count; i++)
         {
-            var answerText = await answerGenerator.GenerateAnswerAsync(
-                modelName,
-                request.DocumentText,
-                question,
-                ct);
+            var question = orderedQuestions[i];
+            
+            var chunks = await documentChunksRepository.SearchAsync(request.TaskId, questionVectors[i], searchSettings.Value.TopK, ct);
+
+            if (minSimilarity is not null)
+                chunks = chunks.Where(c => c.Similarity >= minSimilarity).ToList();
+            
+            string answerText;
+            if (chunks.Count == 0)
+            {
+                answerText = "В документах нет информации для ответа на этот вопрос.";
+            }
+            else
+            {
+                // временно, до шага 8: склеить Content всех чанков в одну строку
+                var context = string.Join("\n\n", chunks.Select(c => c.Content));
+                answerText = await answerGenerator.GenerateAnswerAsync(modelName, context, question, ct);
+            }
 
             answers.Add(Answer.Create(
                 IdOf<Answer>.New(),

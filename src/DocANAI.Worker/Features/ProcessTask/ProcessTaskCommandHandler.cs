@@ -1,5 +1,4 @@
-﻿using System.Text;
-using DocANAI.Persistence.Entities.ProcessingTasks;
+﻿using DocANAI.Persistence.Entities.ProcessingTasks;
 using DocANAI.Persistence.Repositories.ProcessingTasks;
 using DocANAI.Persistence.ValueObjects;
 using DocANAI.Worker.Features.BuildReport;
@@ -44,10 +43,8 @@ internal sealed class ProcessTaskCommandHandler(
             logger.LogInformation("Task {TaskId}: Saving chunks...", (Guid)taskId);
             await mediator.Send(new SaveDocumentChunksCommand(taskId, chunks, embeddings), ct);
             
-            var documentText = BuildAnalysisText(documents);
-            
             logger.LogInformation("Task {TaskId}: Starting LLM analysis...", (Guid)taskId);
-            await mediator.Send(new RunAnalysisCommand(taskId, documentText), ct);
+            await mediator.Send(new RunAnalysisCommand(taskId), ct);
 
             logger.LogInformation("Task {TaskId}: Generating report...", (Guid)taskId);
             await mediator.Send(new BuildExcelReportCommand(taskId), ct);
@@ -74,19 +71,5 @@ internal sealed class ProcessTaskCommandHandler(
 
         task.Fail();
         await repository.UpdateAsync(task, ct);
-    }
-    
-    private static string BuildAnalysisText(IReadOnlyList<ExtractedDocument> documents)
-    {
-        var builder = new StringBuilder();
-
-        foreach (var document in documents)
-        {
-            builder.AppendLine($"--- Document: {document.Filename} ---");
-            builder.AppendLine(document.Text);
-            builder.AppendLine();
-        }
-
-        return builder.ToString().Trim();
     }
 }
