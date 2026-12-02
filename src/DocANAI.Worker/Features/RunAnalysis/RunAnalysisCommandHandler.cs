@@ -4,9 +4,11 @@ using DocANAI.Persistence.Repositories.Answers;
 using DocANAI.Persistence.Repositories.ProcessingTasks;
 using DocANAI.Persistence.Repositories.Questions;
 using DocANAI.Persistence.ValueObjects;
+using DocANAI.Worker.Infrastructure.Chunking;
 using DocANAI.Worker.Infrastructure.Llm;
 using DocANAI.Worker.Infrastructure.Llm.Extensions;
 using MediatR;
+using Microsoft.Extensions.Options;
 
 namespace DocANAI.Worker.Features.RunAnalysis;
 
@@ -15,7 +17,10 @@ public class RunAnalysisCommandHandler(
     IQuestionsRepository questionsRepository,
     IAIModelsRepository aiModelsRepository,
     IAnswersRepository answersRepository,
-    IAnswerGenerator answerGenerator)
+    IAnswerGenerator answerGenerator,
+    IEmbeddingClient embeddingClient,
+    IOptions<ChunkSettings> chunkSettings
+    )
     : IRequestHandler<RunAnalysisCommand>
 {
     public async Task Handle(RunAnalysisCommand request, CancellationToken ct)
@@ -32,8 +37,12 @@ public class RunAnalysisCommandHandler(
         if (questions.Count == 0) throw new InvalidOperationException("No questions found");
 
         var answers = new List<Answer>(questions.Count);
-
-        foreach (var question in questions.OrderBy(q => q.QuestionNumber))
+        var orderedQuestions = questions.OrderBy(q => q.QuestionNumber).ToList();
+        
+        var texts = orderedQuestions.Select(q => chunkSettings.Value.QueryPrefix + q.Text).ToList();
+        var questionVectors = await embeddingClient.EmbedAsync(texts, ct);
+        
+        foreach (var question in orderedQuestions)
         {
             var answerText = await answerGenerator.GenerateAnswerAsync(
                 modelName,

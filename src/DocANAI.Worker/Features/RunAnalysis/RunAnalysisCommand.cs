@@ -4,5 +4,5 @@ using MediatR;
 
 namespace DocANAI.Worker.Features.RunAnalysis;
 
-public sealed record RunAnalysisCommand(IdOf<ProcessingTask> TaskId, string DocumentText)
+public sealed record RunAnalysisCommand(IdOf<ProcessingTask> TaskId, )
     : IRequest; 
