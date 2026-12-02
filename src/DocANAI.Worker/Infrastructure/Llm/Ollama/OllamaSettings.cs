@@ -18,8 +18,6 @@ public sealed class OllamaSettings
 
     public int RetryDelaySeconds { get; set; } = 2;
 
-    public int MaxDocumentCharacters { get; set; } = 120_000;
-
     public int NumCtx { get; set; } = 8192;
 
     // Embedding Model settings

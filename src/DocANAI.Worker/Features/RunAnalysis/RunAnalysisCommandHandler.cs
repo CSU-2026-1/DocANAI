@@ -59,13 +59,11 @@ public class RunAnalysisCommandHandler(
             string answerText;
             if (chunks.Count == 0)
             {
-                answerText = "В документах нет информации для ответа на этот вопрос.";
+                answerText = "The document does not contain enough information.";
             }
             else
             {
-                // временно, до шага 8: склеить Content всех чанков в одну строку
-                var context = string.Join("\n\n", chunks.Select(c => c.Content));
-                answerText = await answerGenerator.GenerateAnswerAsync(modelName, context, question, ct);
+                answerText = await answerGenerator.GenerateAnswerAsync(modelName, chunks, question, ct);
             }
 
             answers.Add(Answer.Create(

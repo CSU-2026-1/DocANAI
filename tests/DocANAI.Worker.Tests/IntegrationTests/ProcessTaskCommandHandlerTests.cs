@@ -5,6 +5,7 @@ using DocANAI.Persistence;
 using DocANAI.Persistence.Entities;
 using DocANAI.Persistence.Entities.ProcessingTasks;
 using DocANAI.Persistence.Entities.Users;
+using DocANAI.Persistence.Repositories.DocumentChunks.Models;
 using DocANAI.Persistence.ValueObjects;
 using DocANAI.Worker.Features.ProcessTask;
 using DocANAI.Worker.Infrastructure.Chunking;
@@ -99,7 +100,7 @@ public class ProcessTaskCommandHandlerTests : PostgresTestBase
             .Returns(_ => new MemoryStream(Encoding.UTF8.GetBytes(text)));
         
         var answerGenerator = Substitute.For<IAnswerGenerator>();
-        answerGenerator.GenerateAnswerAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Question>(), Arg.Any<CancellationToken>())
+        answerGenerator.GenerateAnswerAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<RelevantChunk>>(), Arg.Any<Question>(), Arg.Any<CancellationToken>())
             .Returns(
                 _ => throw new InvalidOperationException("LLM is unavailable"),
                 _ => "Тестовый ответ");
